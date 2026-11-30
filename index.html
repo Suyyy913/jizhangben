@@ -544,6 +544,13 @@ function render(){
     const large = (a1-a0) > 180 ? 1 : 0;
     return 'M '+x0+' '+y0+' A '+r+' '+r+' 0 '+large+' 1 '+x1+' '+y1;
   };
+  // 反向弧：用于圆环下半圈，使文字保持正向不上下颠倒
+  const arcPathRev = (r, a0, a1) => {
+    const [x0,y0] = polar(CX,CY,r,a1);
+    const [x1,y1] = polar(CX,CY,r,a0);
+    const large = Math.abs(a1-a0) > 180 ? 1 : 0;
+    return 'M '+x0+' '+y0+' A '+r+' '+r+' 0 '+large+' 0 '+x1+' '+y1;
+  };
 
   let angle = 0;
   segs.forEach(x => {
@@ -594,10 +601,13 @@ function render(){
     // 贴合弧形的标签
     const leftText = (x.over ? "超支：" : "剩余：") + fmt(Math.abs(x.left));
     const leftColor = x.over ? "#ef4444" : "#7a8699";
-    svg += '<path id="cp'+idx+'" d="'+arcPath(nameR,x.a0,x.a1)+'" fill="none"/>';
+    const flipped = x.mid > 90 && x.mid < 270;
+    const nameD = (flipped && settings.infoMode === "name") ? arcPathRev(nameR,x.a0,x.a1) : arcPath(nameR,x.a0,x.a1);
+    svg += '<path id="cp'+idx+'" d="'+nameD+'" fill="none"/>';
     svg += '<text font-size="'+nameSize+'" font-weight="'+(isActive?800:600)+'" fill="#17202b"><textPath href="#cp'+idx+'" startOffset="50%" text-anchor="middle">'+escapeHtml(x.name)+'</textPath></text>';
     if(settings.infoMode === "full"){
-      svg += '<path id="ci'+idx+'" d="'+arcPath(infoR,x.a0,x.a1)+'" fill="none"/>';
+      const infoD = (flipped && settings.infoMode === "name") ? arcPathRev(infoR,x.a0,x.a1) : arcPath(infoR,x.a0,x.a1);
+      svg += '<path id="ci'+idx+'" d="'+infoD+'" fill="none"/>';
       svg += '<text font-size="'+infoSize+'" fill="'+leftColor+'"><textPath href="#ci'+idx+'" startOffset="50%" text-anchor="middle">花费 '+fmt(x.spent)+' · '+leftText+'</textPath></text>';
     }
   });
