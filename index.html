@@ -146,6 +146,15 @@
   .cal-day{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;}
   .cal-day-title{font-size:14px;font-weight:700;margin-bottom:10px;}
 
+  /* 备份提醒条 */
+  .backup-hint{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;background:rgba(245,166,35,.13);border:1px solid rgba(245,166,35,.28);border-radius:14px;padding:9px 10px 9px 12px;margin-bottom:10px;font-size:12px;color:#8a6b2a;overflow:hidden;}
+  .backup-hint.hidden{display:none;}
+  .backup-hint .bh-ico{font-size:14px;flex-shrink:0;}
+  .backup-hint .bh-text{flex-shrink:0;color:var(--sub);}
+  .backup-hint .bh-tag{flex:1;min-width:0;font-weight:700;color:#a5731c;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .backup-hint .bh-btn{border:none;background:#f5a623;color:#fff;font-size:12px;font-weight:700;padding:7px 11px;border-radius:10px;flex-shrink:0;cursor:pointer;}
+  .backup-hint .bh-x{border:none;background:transparent;color:#b08a45;font-size:16px;line-height:1;padding:2px 2px 2px 4px;flex-shrink:0;cursor:pointer;}
+
   /* A 区顶部紧凑激励条 */
   .mot-strip{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;}
   .streak-box,.plant-box{display:flex;align-items:center;gap:8px;background:var(--chip-bg);border-radius:16px;padding:10px 12px;box-shadow:inset 0 0 0 1px var(--line);}
@@ -178,6 +187,13 @@
 
   <!-- ===== 主视图 ===== -->
   <div id="mainView">
+    <div class="backup-hint hidden" id="backupHint">
+      <span class="bh-ico">🗂️</span>
+      <span class="bh-text">记录只在这台手机里</span>
+      <span class="bh-tag" id="bhText">上次备份是 0 天前</span>
+      <button class="bh-btn" id="bhGo">去备份</button>
+      <button class="bh-x" id="bhLater" title="7 天后再提醒">×</button>
+    </div>
     <section class="card ring-card">
       <div class="mot-strip">
         <div class="streak-box">
@@ -511,6 +527,7 @@ function render(){
   const sizeCfg = RING_SIZE[settings.ringSize] || RING_SIZE.medium;
   document.querySelector(".ring-stage").style.maxWidth = sizeCfg.maxW + "px";
   renderMotivate();
+  renderBackupHint();
   if(view === "calendar") renderCalendar();
 
   // 整月汇总环形：点选类别后圆环转动，使该类别位于正上方并放大
@@ -1064,7 +1081,42 @@ document.getElementById("csvFile").addEventListener("change", function(ev){
   reader.readAsText(file, "UTF-8");
 });
 
-document.getElementById("exportBtn").addEventListener("click", function(){
+const BACKUP_KEY = "mybudget_last_backup_v1";
+function backupState(){
+  try{ return JSON.parse(localStorage.getItem(BACKUP_KEY)) || {}; }catch(e){ return {}; }
+}
+function saveBackupState(st){ try{ localStorage.setItem(BACKUP_KEY, JSON.stringify(st)); }catch(e){} }
+function daysSince(ts){ return Math.floor((Date.now() - ts) / 86400000); }
+function earliestEntryTs(){
+  let min = null;
+  entries.forEach(e => {
+    const t = new Date(e.date + "T00:00:00").getTime();
+    if(isFinite(t) && (min === null || t < min)) min = t;
+  });
+  return min;
+}
+function renderBackupHint(){
+  const el = document.getElementById("backupHint");
+  if(!el) return;
+  if(!entries.length){ el.classList.add("hidden"); return; }
+  const st = backupState();
+  if(st.snooze && daysSince(st.snooze) < 7){ el.classList.add("hidden"); return; }
+  const ref = st.at || earliestEntryTs();
+  if(!ref){ el.classList.add("hidden"); return; }
+  const d = daysSince(ref);
+  if(d < 30){ el.classList.add("hidden"); return; }
+  el.querySelector("#bhText").textContent = st.at ? "上次备份是 " + d + " 天前" : "这本账还没备份过";
+  el.classList.remove("hidden");
+}
+document.getElementById("bhLater").addEventListener("click", function(){
+  const st = backupState(); st.snooze = Date.now(); saveBackupState(st);
+  document.getElementById("backupHint").classList.add("hidden");
+});
+document.getElementById("bhGo").addEventListener("click", function(){ doExport(); });
+
+function doExport(){
+  const st = backupState(); st.at = Date.now(); st.snooze = 0; saveBackupState(st);
+  renderBackupHint();
   const head = ["日期","类别","金额","备注"];
   const lines = [head.join(",")];
   entries.forEach(e => {
@@ -1075,7 +1127,8 @@ document.getElementById("exportBtn").addEventListener("click", function(){
   a.href = URL.createObjectURL(blob);
   a.download = "记账备份_"+today()+".csv";
   a.click();
-});
+}
+document.getElementById("exportBtn").addEventListener("click", function(){ doExport(); });
 
 document.getElementById("clearBtn").addEventListener("click", function(){
   if(confirm("确定清空本机所有记账数据吗？此操作不可恢复。")){
