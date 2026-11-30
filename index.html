@@ -167,6 +167,27 @@
   .plant-hint{font-size:11px;color:var(--sub);}
 
   .hidden{display:none;}
+
+  /* 导出账单导览 */
+  .help-link{display:flex;align-items:center;justify-content:flex-end;gap:5px;width:100%;border:none;background:none;color:var(--brand);font-size:12.5px;font-weight:700;padding:0 2px 9px;cursor:pointer;}
+  .gmask{position:fixed;inset:0;background:rgba(43,38,32,.42);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);z-index:60;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .22s;}
+  .gmask.show{opacity:1;pointer-events:auto;}
+  .gsheet{width:100%;max-width:520px;max-height:86vh;background:var(--card);border-radius:26px 26px 0 0;box-shadow:0 -12px 40px rgba(60,45,30,.24);transform:translateY(16px);transition:transform .26s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;overflow:hidden;}
+  .gmask.show .gsheet{transform:translateY(0);}
+  .ghead{display:flex;align-items:center;justify-content:space-between;padding:18px 18px 10px;}
+  .gtitle{font-size:16px;font-weight:800;}
+  .gx{border:none;background:var(--chip-bg);color:var(--sub);width:32px;height:32px;border-radius:50%;font-size:18px;line-height:1;cursor:pointer;}
+  .gtabs{display:flex;gap:8px;padding:0 18px 12px;}
+  .gtab{flex:1;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--soft-bg);color:var(--sub);font-size:14px;font-weight:700;cursor:pointer;}
+  .gtab.on{background:linear-gradient(135deg,var(--brand),var(--brand2));color:#fff;border-color:transparent;box-shadow:0 6px 14px rgba(124,108,255,.22);}
+  .gbody{padding:0 18px 6px;overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .step{display:flex;gap:11px;padding:12px 0;border-bottom:1px dashed var(--line);}
+  .step:last-of-type{border-bottom:none;}
+  .snum{flex-shrink:0;width:24px;height:24px;border-radius:50%;background:var(--chip-bg);color:var(--brand);font-size:13px;font-weight:800;display:flex;align-items:center;justify-content:center;margin-top:2px;}
+  .stxt{font-size:14px;line-height:1.62;}
+  .stxt b{color:var(--text);font-weight:700;}
+  .stxt .tip{display:block;margin-top:5px;font-size:12px;color:var(--sub);}
+  .gfoot{margin-top:8px;padding:12px 18px calc(16px + env(safe-area-inset-bottom));border-top:1px solid var(--line);font-size:12px;color:var(--sub);line-height:1.65;background:var(--soft-bg);}
 </style>
 </head>
 <body>
@@ -249,9 +270,10 @@
 
     <section class="card">
       <h2>导入账单</h2>
+      <button class="help-link" id="guideBtn" type="button">不知道怎么导出？看这一步 ›</button>
       <div class="file-box">
         <input type="file" id="csvFile" accept=".csv,.txt">
-        <div class="hint">支持支付宝 / 微信导出的 CSV 账单；按关键词自动归类，收入和退款自动识别。</div>
+        <div class="hint">支持支付宝 / 微信导出的 CSV 账单（邮箱收到的压缩包要先解压）；按关键词自动归类，收入和退款自动识别。</div>
       </div>
       <div class="hint" id="importResult"></div>
     </section>
@@ -330,6 +352,39 @@
       <button class="btn danger" id="resetSettingsBtn" style="margin-top:10px;">恢复默认方案</button>
       <div class="hint">金额和占比互相换算：改占比 → 金额按工资比例自动算出；改金额 → 占比自动重算。刚改过占比的类别会记住“按占比”，以后改月工资时这类额度会跟着一起变。删除类别时，该类下的记录会归到第一个类别。</div>
     </section>
+  </div>
+</div>
+
+<div class="gmask" id="guideMask" role="dialog" aria-modal="true" aria-label="怎么导出账单">
+  <div class="gsheet">
+    <div class="ghead">
+      <div class="gtitle">怎么导出账单</div>
+      <button class="gx" id="guideClose" type="button" aria-label="关闭">×</button>
+    </div>
+    <div class="gtabs">
+      <button class="gtab on" type="button" data-g="ali">支付宝</button>
+      <button class="gtab" type="button" data-g="wx">微信</button>
+    </div>
+    <div class="gbody">
+      <div id="gPaneAli">
+        <div class="step"><div class="snum">1</div><div class="stxt">打开支付宝，进 <b>我的 → 账单</b>，点右上角 <b>···</b>
+          <span class="tip">也可以直接在支付宝首页搜索框搜「账单」进入</span></div></div>
+        <div class="step"><div class="snum">2</div><div class="stxt">选 <b>「开具交易流水证明」</b>，用途挑 <b>「个人对账」</b>，时间范围选这一个月</div></div>
+        <div class="step"><div class="snum">3</div><div class="stxt">填你的邮箱，提交；几分钟后邮箱收到压缩包</div></div>
+        <div class="step"><div class="snum">4</div><div class="stxt">下载压缩包，在手机上长按选 <b>「解压」</b>，得到 CSV 文件
+          <span class="tip">解压密码在邮件正文里（一般是身份证后 6 位）</span></div></div>
+        <div class="step"><div class="snum">5</div><div class="stxt">回到本页，点上面的 <b>「选择文件」</b> 选这个 CSV，就自动导入并归类了</div></div>
+      </div>
+      <div id="gPaneWx" class="hidden">
+        <div class="step"><div class="snum">1</div><div class="stxt">打开微信，进 <b>我 → 服务 → 钱包</b>，点右上角 <b>账单</b></div></div>
+        <div class="step"><div class="snum">2</div><div class="stxt">点账单页右上角 <b>···</b>，选 <b>「账单下载 / 下载账单」</b>
+          <span class="tip">不同版本显示的名字略有差别，看到「下载」就点它</span></div></div>
+        <div class="step"><div class="snum">3</div><div class="stxt">用途选 <b>「用于个人对账」</b>，时间范围选这一个月，填邮箱提交</div></div>
+        <div class="step"><div class="snum">4</div><div class="stxt">微信「服务通知」会把解压密码发给你；邮箱收到压缩包，解压出 CSV</div></div>
+        <div class="step"><div class="snum">5</div><div class="stxt">回到本页，点上面的 <b>「选择文件」</b> 导入</div></div>
+      </div>
+    </div>
+    <div class="gfoot">只支持 CSV：如果是 xlsx，先在 Excel 里另存为 CSV 再导入。收入行会自动跳过，退款会记成负数，类别按备注自动匹配。</div>
   </div>
 </div>
 
@@ -1063,33 +1118,53 @@ document.getElementById("csvFile").addEventListener("change", function(ev){
   if(!file) return;
   const reader = new FileReader();
   reader.onload = function(){
-    const text = reader.result.replace(/^\uFEFF/,"");
+    const text = decodeBill(reader.result);
     const rows = parseCSV(text);
     if(rows.length < 2){ document.getElementById("importResult").textContent = "没能识别到账单内容"; return; }
-    const headers = rows[0];
+    // 支付宝/微信导出的 CSV 开头常有几行说明，找到真正的表头行
+    let hi = 0;
+    for(let i=0;i<Math.min(rows.length,12);i++){
+      const line = rows[i].join("");
+      if(/交易时间|付款时间|金额|收\/支|收支/.test(line)){ hi = i; break; }
+    }
+    const headers = rows[hi];
     const ciDate = findCol(headers, ["交易时间","付款时间","交易创建时间","日期","时间"]);
     const ciAmt  = findCol(headers, ["金额（元）","金额(元)","金额","¥"]);
-    const ciNote = findCol(headers, ["商品名称","商品","交易对方","备注","说明","商家"]);
-    const ciDir  = findCol(headers, ["收/支","收支"]);
+    const ciNote = findCol(headers, ["商品说明","商品名称","商品","备注","摘要","说明"]);
+    const ciParty= findCol(headers, ["交易对方","商户","商家","对方"]);
+    const ciDir  = findCol(headers, ["收/支","收支","资金流向"]);
     let added = 0, skipped = 0;
-    for(let r=1;r<rows.length;r++){
+    for(let r=hi+1;r<rows.length;r++){
       const row = rows[r];
       if(!row || row.join("").trim()==="") continue;
       const dir = ciDir>=0 ? (row[ciDir]||"") : "";
-      if(dir.includes("收入")){ skipped++; continue; }
+      if(dir.includes("收入") || dir.includes("不计收支")){ skipped++; continue; }
       let amt = ciAmt>=0 ? parseFloat(String(row[ciAmt]||"").replace(/[¥￥,元\s]/g,"")) : NaN;
       if(isNaN(amt)){ skipped++; continue; }
-      const note = ciNote>=0 ? (row[ciNote]||"").trim() : "";
+      const goods = ciNote>=0 ? (row[ciNote]||"").trim() : "";
+      const party = ciParty>=0 ? (row[ciParty]||"").trim() : "";
+      const note = goods || party;
       const date = ciDate>=0 ? (row[ciDate]||"").trim().slice(0,10) : today();
-      if(/退款/.test(note) || /退款/.test(dir)) amt = -Math.abs(amt);
-      entries.push({ id: Date.now()+r, date: date||today(), amount: amt, category: classify(note), note });
+      if(/退款|退货/.test(row.join("")) || /退款/.test(dir)) amt = -Math.abs(amt);
+      entries.push({ id: Date.now()+r, date: date||today(), amount: amt, category: classify(goods+" "+party), note });
       added++;
     }
     save(); render();
     document.getElementById("importResult").textContent = "导入完成：新增 "+added+" 笔，跳过 "+skipped+" 笔（收入/无效行）。";
   };
-  reader.readAsText(file, "UTF-8");
+  reader.readAsArrayBuffer(file);
 });
+
+// 账单文件可能是 UTF-8，也可能是支付宝的 GBK，自动判断
+function decodeBill(buf){
+  const u8 = new Uint8Array(buf);
+  let t = "";
+  try{ t = new TextDecoder("utf-8").decode(u8); }catch(e){ t = ""; }
+  if(!t || t.indexOf("\uFFFD") >= 0){
+    try{ t = new TextDecoder("gbk").decode(u8); }catch(e){}
+  }
+  return t.replace(/^\uFEFF/,"");
+}
 
 const BACKUP_KEY = "mybudget_last_backup_v1";
 function backupState(){
@@ -1146,9 +1221,30 @@ document.getElementById("clearBtn").addEventListener("click", function(){
   }
 });
 
+/* 导出账单导览 */
+(function(){
+  const mask = document.getElementById("guideMask");
+  const open = () => { mask.classList.add("show"); document.body.style.overflow="hidden"; };
+  const close = () => { mask.classList.remove("show"); document.body.style.overflow=""; };
+  document.getElementById("guideBtn").addEventListener("click", open);
+  document.getElementById("guideClose").addEventListener("click", close);
+  mask.addEventListener("click", e => { if(e.target === mask) close(); });
+  document.addEventListener("keydown", e => { if(e.key === "Escape") close(); });
+  document.querySelectorAll(".gtab").forEach(btn => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".gtab").forEach(b => b.classList.remove("on"));
+      btn.classList.add("on");
+      const ali = btn.dataset.g === "ali";
+      document.getElementById("gPaneAli").classList.toggle("hidden", !ali);
+      document.getElementById("gPaneWx").classList.toggle("hidden", ali);
+    });
+  });
+})();
+
 applyTheme();
 render();
 
 </script>
+
 </body>
 </html>
